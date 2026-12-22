@@ -218,7 +218,7 @@ li{opacity:0}.visible li{opacity:1;transition:opacity .6s ease calc(.25s + var(-
 .visible.kids li{transition-delay:calc(.3s + var(--i)*.055s)}
 /* === KONTROL (di luar kanvas slide) === */
 .deck-controls{display:flex;align-items:center;gap:4px;padding:5px;border-radius:40px;background:#fff;color:var(--house);box-shadow:0 4px 18px rgba(0,0,0,.28);font:700 15px 'Nunito Sans',sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s}
-.deck-controls.show,.deck-controls:focus-within{opacity:1;pointer-events:auto}
+.deck-controls.show,.deck-controls:has(:focus-visible){opacity:1;pointer-events:auto}
 .deck-controls button{min-width:44px;height:44px;border:0;border-radius:40px;background:none;color:inherit;font:inherit;cursor:pointer;display:grid;place-items:center}
 .deck-controls button:hover{background:var(--mint)}.deck-controls button:focus-visible{outline:3px solid var(--gold)}
 .deck-controls svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -278,7 +278,12 @@ const show=n=>{n=Math.max(0,Math.min(n,slides.length-1));const same=n===cur;cur=
 const go=d=>show(cur+d);
 /* Kontrol muncul saat mouse bergerak atau layar disentuh */
 const wake=()=>{nav.classList.add('show');document.body.classList.remove('idle');clearTimeout(timer);if(!editing)timer=setTimeout(()=>{nav.classList.remove('show');document.body.classList.add('idle')},2200)};
-addEventListener('pointermove',wake);addEventListener('pointerdown',wake);
+const hide=()=>{clearTimeout(timer);nav.classList.remove('show');document.body.classList.add('idle')};
+let off=false; /* tombol H: sembunyikan bar sepenuhnya */
+const near=e=>{if(off)return;if(e.pointerType!=='mouse'||e.clientY>innerHeight*.8)wake();else{document.body.classList.remove('idle');clearTimeout(timer);timer=setTimeout(()=>{if(!editing)hide()},1200)}};
+addEventListener('pointermove',near);addEventListener('pointerdown',near);
+nav.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});
+document.addEventListener('fullscreenchange',()=>{if(!editing){document.activeElement?.blur();hide()}});
 /* Mode edit: simpan otomatis, Ctrl+S mengunduh salinan */
 const setEdit=on=>{editing=on;settle();document.body.classList.toggle('editing',on);$('edit').setAttribute('aria-pressed',on);$('edit').textContent=on?'Selesai':'Edit teks';
   texts.forEach(t=>on?t.contentEditable='true':t.removeAttribute('contenteditable'));if(!on)document.activeElement.blur();wake()};
@@ -298,8 +303,8 @@ addEventListener('keydown',e=>{
   if(e.target.isContentEditable)return;
   if(e.key===' '&&e.target.closest?.('button'))return;
   const k={ArrowRight:1,ArrowDown:1,PageDown:1,' ':1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1}[e.key];
-  if(k){e.preventDefault();go(k)}else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
-  else if(e.key==='f'||e.key==='F')full();else if(e.key==='e'||e.key==='E'){e.preventDefault();setEdit(!editing)}});
+  if(k){e.preventDefault();go(k);if(!editing)hide()}else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
+  else if(e.key==='f'||e.key==='F')full();else if(e.key==='h'||e.key==='H'){off=!off;document.activeElement?.blur();off?hide():wake()}else if(e.key==='e'||e.key==='E'){e.preventDefault();setEdit(!editing)}});
 let x0=0,y0=0,swiped=false,wheelAt=0;
 addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;swiped=false},{passive:true});
 addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(!editing&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){swiped=true;go(dx<0?1:-1)}},{passive:true});
